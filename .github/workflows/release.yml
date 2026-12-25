@@ -1,0 +1,25 @@
+name: release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  deb:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y libgtk-4-dev libadwaita-1-dev libwayland-dev wayland-protocols meson ninja-build
+      - run: rustup update stable && rustup default stable
+      # Ubuntu 24.04 does not package gtk4-layer-shell.
+      - run: |
+          scripts/build-layer-shell.sh
+          echo "PKG_CONFIG_PATH=$PWD/target/layer-shell/lib/pkgconfig" >> "$GITHUB_ENV"
+          echo "LD_LIBRARY_PATH=$PWD/target/layer-shell/lib" >> "$GITHUB_ENV"
+      - run: cargo test
+      - run: packaging/debian/build-deb.sh
+      - run: gh release create "$GITHUB_REF_NAME" dist/*.deb --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}

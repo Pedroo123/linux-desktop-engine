@@ -1,0 +1,23 @@
+id = "summer"
+name = "Summer"
+
+[palette]
+background = "#fdf0d5"
+surface = "#f4dcae"
+text = "#23404a"
+accent = "#0f9fb0"
+accent_alt = "#ff6f59"
+
+[dock]
+position = "bottom"
+icon_size = 44
+spacing = 8
+opacity = 0.92
+radius = 20
+
+[pet]
+kind = "dog"
+
+[wallpaper]
+kind = "scene"
+scene = "beach"

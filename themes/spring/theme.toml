@@ -1,0 +1,23 @@
+id = "spring"
+name = "Spring"
+
+[palette]
+background = "#f1f8e4"
+surface = "#d9ecb8"
+text = "#24401f"
+accent = "#4a8c2a"
+accent_alt = "#f5b700"
+
+[dock]
+position = "bottom"
+icon_size = 44
+spacing = 8
+opacity = 0.92
+radius = 22
+
+[pet]
+kind = "bee"
+
+[wallpaper]
+kind = "scene"
+scene = "sunflower"

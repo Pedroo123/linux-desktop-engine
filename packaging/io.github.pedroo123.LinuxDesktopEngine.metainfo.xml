@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.pedroo123.LinuxDesktopEngine</id>
+  <name>Desktop Engine</name>
+  <summary>Seasonal themes with moving wallpapers and a dock pet</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>Apache-2.0</project_license>
+  <developer id="io.github.pedroo123">
+    <name>pedroo123</name>
+  </developer>
+  <description>
+    <p>Dress up your COSMIC or GNOME desktop for summer, winter or spring:
+    a moving wallpaper, a matching color palette and a dock with a little
+    companion that strolls along it. Or create your own theme.</p>
+    <p>Your previous desktop settings can be restored at any time.</p>
+  </description>
+  <categories>
+    <category>Utility</category>
+    <category>DesktopSettings</category>
+  </categories>
+  <url type="homepage">https://github.com/pedroo123/linux-desktop-engine</url>
+  <launchable type="desktop-id">io.github.pedroo123.LinuxDesktopEngine.desktop</launchable>
+  <content_rating type="oars-1.1" />
+  <releases>
+    <release version="0.2.0" date="2026-12-25" />
+  </releases>
+</component>

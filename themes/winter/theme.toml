@@ -1,0 +1,24 @@
+id = "winter"
+name = "Winter"
+
+[palette]
+background = "#17223b"
+surface = "#263859"
+text = "#e8f1ff"
+accent = "#8ecae6"
+accent_alt = "#ffb566"
+
+[dock]
+position = "bottom"
+icon_size = 44
+spacing = 8
+opacity = 0.90
+radius = 16
+
+[pet]
+kind = "dog"
+beanie = true
+
+[wallpaper]
+kind = "scene"
+scene = "snow"

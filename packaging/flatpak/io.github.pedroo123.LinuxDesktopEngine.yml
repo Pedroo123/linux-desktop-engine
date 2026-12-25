@@ -1,0 +1,54 @@
+# Not yet built or tested. Flathub builds offline, so generate cargo-sources.json
+# first with flatpak-cargo-generator (flatpak/flatpak-builder-tools):
+#   flatpak-cargo-generator.py Cargo.lock -o packaging/flatpak/cargo-sources.json
+app-id: io.github.pedroo123.LinuxDesktopEngine
+runtime: org.gnome.Platform
+runtime-version: '48'
+sdk: org.gnome.Sdk
+sdk-extensions:
+  - org.freedesktop.Sdk.Extension.rust-stable
+command: linux-desktop-engine
+finish-args:
+  - --socket=wayland
+  - --device=dri
+  # GitHub tray slot
+  - --share=network
+  # Theme colors, dock and login entry on the host
+  - --filesystem=xdg-config/cosmic:create
+  - --filesystem=xdg-config/autostart:create
+  - --filesystem=xdg-config/linux-desktop-engine:create
+  - --filesystem=xdg-data/applications:ro
+  - --filesystem=host-os:ro
+  - --filesystem=/var/lib/flatpak/exports:ro
+  # Lets the dock start your apps. Flathub reviewers may refuse this.
+  - --talk-name=org.freedesktop.Flatpak
+build-options:
+  append-path: /usr/lib/sdk/rust-stable/bin
+  env:
+    CARGO_HOME: /run/build/linux-desktop-engine/cargo
+modules:
+  - name: gtk4-layer-shell
+    buildsystem: meson
+    config-opts:
+      - -Dexamples=false
+      - -Ddocs=false
+      - -Dtests=false
+      - -Dintrospection=false
+      - -Dvapi=false
+    sources:
+      - type: git
+        url: https://github.com/wmww/gtk4-layer-shell
+        tag: v1.1.1
+  - name: linux-desktop-engine
+    buildsystem: simple
+    build-commands:
+      - cargo --offline build --release
+      - install -Dm755 target/release/linux-desktop-engine /app/bin/linux-desktop-engine
+      - install -Dm644 packaging/${FLATPAK_ID}.desktop /app/share/applications/${FLATPAK_ID}.desktop
+      - install -Dm644 packaging/${FLATPAK_ID}.metainfo.xml /app/share/metainfo/${FLATPAK_ID}.metainfo.xml
+      - install -Dm644 packaging/${FLATPAK_ID}.svg /app/share/icons/hicolor/scalable/apps/${FLATPAK_ID}.svg
+    sources:
+      - type: dir
+        path: ../..
+        skip: [target, legacy, dist]
+      - cargo-sources.json

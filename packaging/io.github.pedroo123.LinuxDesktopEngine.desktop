@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Desktop Engine
+Name[pt_BR]=Temas da Área de Trabalho
+Comment=Seasonal themes with moving wallpapers and a dock pet
+Exec=linux-desktop-engine
+Icon=io.github.pedroo123.LinuxDesktopEngine
+Terminal=false
+Categories=Utility;DesktopSettings;GTK;
+Keywords=theme;dock;wallpaper;pet;summer;winter;spring;

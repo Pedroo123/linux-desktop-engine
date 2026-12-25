@@ -1,0 +1,41 @@
+[package]
+name = "linux-desktop-engine"
+version = "0.2.0"
+edition = "2024"
+license = "Apache-2.0"
+description = "Seasonal themes with moving wallpapers and a dock pet for COSMIC and GNOME."
+
+[features]
+default = ["gui"]
+gui = ["dep:gtk4", "dep:adw", "dep:gtk4-layer-shell", "cosmic"]
+cosmic = ["dep:cosmic-theme", "dep:cosmic-config", "dep:cosmic-protocols", "dep:wayland-client", "dep:wayland-protocols", "dep:palette"]
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+toml = "1"
+thiserror = "2"
+png = "0.18"
+ureq = "3"
+zip = { version = "9", default-features = false, features = ["deflate"] }
+
+gtk4 = { version = "0.11", features = ["v4_14"], optional = true }
+adw = { package = "libadwaita", version = "0.9", features = ["v1_5"], optional = true }
+gtk4-layer-shell = { version = "0.8", optional = true }
+
+cosmic-theme = { git = "https://github.com/pop-os/libcosmic", optional = true }
+cosmic-config = { git = "https://github.com/pop-os/libcosmic", optional = true }
+cosmic-protocols = { git = "https://github.com/pop-os/cosmic-protocols", default-features = false, features = ["client"], optional = true }
+wayland-client = { version = "0.31", optional = true }
+wayland-protocols = { version = "0.32", features = ["client", "staging"], optional = true }
+palette = { version = "0.7", optional = true }
+
+[dev-dependencies]
+tempfile = "3"
+
+[lib]
+doctest = false
+
+[[example]]
+name = "list-windows"
+required-features = ["cosmic"]

@@ -1,0 +1,7 @@
+{
+  "uuid": "linux-desktop-engine@pedroo123.github.io",
+  "name": "Desktop Engine",
+  "description": "Places the Desktop Engine wallpaper and dock on GNOME.",
+  "shell-version": ["46", "47", "48", "49"],
+  "url": "https://github.com/pedroo123/linux-desktop-engine"
+}
