@@ -4,16 +4,53 @@ Seasonal themes for the **COSMIC** and **GNOME** desktops on Debian-based
 distributions: a moving wallpaper, a matching palette and a dock with a small
 companion that strolls along it.
 
-| Theme  | Wallpaper            | Companion           |
-|--------|----------------------|---------------------|
-| Summer | a beach              | a dog               |
-| Winter | a snowy street       | a dog with a beanie |
-| Spring | a sunflower yard     | a bee               |
+## Themes
 
-You can also create your own: colors, dock layout, pet sprite sheet, and a
-wallpaper made from a video, a GIF or layered PNGs. Themes export as zip files.
-An optional GitHub username adds your avatar, repositories and activity to the
-dock (public data only, no login).
+### Summer
+
+A beach with rolling waves, and a dog that leaves its tray icon for a stroll.
+
+![Summer theme: moving beach wallpaper and a dog walking above the dock](docs/media/summer.gif)
+
+### Winter
+
+A snowy street with lit windows, and the same dog wearing a beanie.
+
+![Winter theme: snow falling on a street and a dog with a beanie above the dock](docs/media/winter.gif)
+
+### Spring
+
+A sunflower yard, and a bee that flies above the dock and back home.
+
+![Spring theme: swaying sunflowers and a bee flying above the dock](docs/media/spring.gif)
+
+The house button in the dock calls the companion out or sends it back.
+
+## Choose a theme
+
+Open the app, pick a season and press **Apply**. **Restore my desktop** undoes
+it.
+
+![Theme chooser with the three seasons, the GitHub username field and the restore button](docs/media/chooser.png)
+
+## GitHub in your dock
+
+Type a username to add its avatar to the dock. Click it to see repositories and
+recent activity. Only public data is read, with no login; leave the field empty
+and the dock has no GitHub space. GitHub allows 60 such requests per hour from
+one address, so the panel can show an error for a while if that is used up.
+
+![GitHub panel open above the dock](docs/media/github.png)
+
+## Create your own
+
+Change the colors, the dock layout and the pet (including your own sprite
+sheet), and make a moving wallpaper from a video, a GIF or layered PNGs. Themes
+export as zip files.
+
+| Colors | Dock, pet and wallpaper |
+|--------|-------------------------|
+| ![Theme editor showing the color settings](docs/media/editor-colors.png) | ![Theme editor showing the pet and wallpaper settings](docs/media/editor-pet.png) |
 
 **Status:** in development. COSMIC is the primary target. The GNOME extension
 and the Flatpak manifest have not been tested yet.
