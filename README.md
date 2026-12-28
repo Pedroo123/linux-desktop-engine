@@ -1,8 +1,23 @@
-# Linux Desktop Engine
+# Linux Desktop Engine: animated wallpapers and a pet dock for your desktop
 
-Seasonal themes for the **COSMIC** and **GNOME** desktops on Debian-based
-distributions: a moving wallpaper, a matching palette and a dock with a small
-companion that strolls along it.
+[![Latest release](https://img.shields.io/github/v/release/Pedroo123/linux-desktop-engine)](https://github.com/Pedroo123/linux-desktop-engine/releases/latest)
+[![License: Apache-2.0](https://img.shields.io/github/license/Pedroo123/linux-desktop-engine)](LICENSE)
+[![Stars](https://img.shields.io/github/stars/Pedroo123/linux-desktop-engine?style=flat)](https://github.com/Pedroo123/linux-desktop-engine/stargazers)
+![Built with Rust and GTK4](https://img.shields.io/badge/built%20with-Rust%20%2B%20GTK4-b7410e)
+![Desktops: COSMIC and GNOME](https://img.shields.io/badge/desktop-COSMIC%20%7C%20GNOME-48b9c7)
+
+**Linux desktop customization in one click.** Seasonal themes for the
+**COSMIC** (Pop!_OS) and **GNOME** desktops on Debian-based distributions: a
+live, moving wallpaper, a matching color palette and a dock with a little pixel
+art pet that strolls along it.
+
+[Download](https://github.com/Pedroo123/linux-desktop-engine/releases/latest) ·
+[Themes](#themes) · [Create your own](#create-your-own) ·
+[Contribute](CONTRIBUTING.md)
+
+If it makes your desktop a bit happier, please
+[give the repository a star](https://github.com/Pedroo123/linux-desktop-engine) ⭐.
+It helps other people find it.
 
 ## Themes
 
@@ -57,9 +72,21 @@ and the Flatpak manifest have not been tested yet.
 
 ## Install
 
-There is no published release yet, so build the package yourself. You need
-Rust 1.92 or newer ([rustup](https://rustup.rs)) and, on Ubuntu / Pop!_OS
-24.04:
+Download the `.deb` from the
+[latest release](https://github.com/Pedroo123/linux-desktop-engine/releases/latest)
+and install it:
+
+```sh
+sudo apt install ./linux-desktop-engine_*_amd64.deb
+```
+
+Open **Desktop Engine** from your applications and pick a theme. On GNOME, log
+out and in once first so the Shell extension is found.
+
+### Build the package yourself
+
+You need Rust 1.92 or newer ([rustup](https://rustup.rs)) and, on Ubuntu /
+Pop!_OS 24.04:
 
 ```sh
 sudo apt install git libgtk-4-dev libadwaita-1-dev libgtk-4-media-gstreamer \
@@ -72,9 +99,6 @@ Then, in a clone of this repository:
 packaging/debian/build-deb.sh
 sudo apt install ./dist/linux-desktop-engine_*.deb
 ```
-
-Open **Desktop Engine** from your applications and pick a theme. On GNOME, log
-out and in once first so the Shell extension is found.
 
 ### Uninstall
 
@@ -107,3 +131,17 @@ Before the first change the original files are copied to
 - COSMIC: `CosmicTheme.*` settings and the panel list (to hide the COSMIC dock).
 - GNOME: `gtk.css`, color scheme and accent, and the Ubuntu dock extension.
 - Both: a login entry in `~/.config/autostart/`.
+
+## Support the project
+
+Star the repository, share it, or open an
+[issue](https://github.com/Pedroo123/linux-desktop-engine/issues) with what
+worked and what did not on your distribution. Reports from GNOME users are
+especially useful.
+
+---
+
+<sub>Keywords: Linux desktop customization, Linux ricing, animated wallpaper,
+live wallpaper, COSMIC themes, COSMIC desktop, Pop!_OS 24.04, GNOME themes,
+Ubuntu, Debian, custom dock, desktop pet, pixel art, Wayland, layer-shell, GTK4,
+libadwaita, Rust.</sub>
