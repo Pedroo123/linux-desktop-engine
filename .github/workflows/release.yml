@@ -1,25 +1,59 @@
+# Every push to main is tested, tagged and published as a release with its .deb.
 name: release
 on:
   push:
-    tags: ['v*']
+    branches: [main]
+    # Documentation alone would publish an identical package.
+    paths-ignore: ['**.md', 'docs/**']
+  workflow_dispatch:
 permissions:
   contents: write
+# One release at a time, so two pushes cannot pick the same version.
+concurrency:
+  group: release
 jobs:
   deb:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - run: |
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+      - name: Choose the version
+        id: version
+        run: |
+          if git tag --points-at HEAD | grep -q '^v'; then
+            echo "This commit is already released."
+            exit 0
+          fi
+          version=$(scripts/next-version.sh)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          # Stamped into the build only; nothing is committed back.
+          sed -i "0,/^version = .*/s//version = \"$version\"/" Cargo.toml
+          sed -i "0,/<release version=/s//<release version=\"$version\" date=\"$(date -u +%F)\" \/>\n    &/" \
+            packaging/io.github.pedroo123.LinuxDesktopEngine.metainfo.xml
+      - name: Install dependencies
+        if: steps.version.outputs.version
+        run: |
           sudo apt-get update
           sudo apt-get install -y libgtk-4-dev libadwaita-1-dev libwayland-dev wayland-protocols meson ninja-build
-      - run: rustup update stable && rustup default stable
+          rustup update stable && rustup default stable
       # Ubuntu 24.04 does not package gtk4-layer-shell.
-      - run: |
+      - name: Build gtk4-layer-shell
+        if: steps.version.outputs.version
+        run: |
           scripts/build-layer-shell.sh
           echo "PKG_CONFIG_PATH=$PWD/target/layer-shell/lib/pkgconfig" >> "$GITHUB_ENV"
           echo "LD_LIBRARY_PATH=$PWD/target/layer-shell/lib" >> "$GITHUB_ENV"
-      - run: cargo test
-      - run: packaging/debian/build-deb.sh
-      - run: gh release create "$GITHUB_REF_NAME" dist/*.deb --generate-notes
+      - name: Test and package
+        if: steps.version.outputs.version
+        run: |
+          cargo test
+          packaging/debian/build-deb.sh
+      - name: Tag and publish
+        if: steps.version.outputs.version
+        run: gh release create "v$VERSION" dist/*.deb --target "$GITHUB_SHA" --generate-notes
         env:
           GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ steps.version.outputs.version }}

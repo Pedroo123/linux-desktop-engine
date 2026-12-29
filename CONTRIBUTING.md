@@ -100,6 +100,9 @@ On COSMIC, after backing up your settings as shown above:
 - [ ] Summer, Winter and Spring each apply, with wallpaper, colors, dock and pet.
 - [ ] The system dock is hidden, and windows do not cover ours.
 - [ ] Dock icons open apps, then focus and minimize them.
+- [ ] The CPU and RAM readings change.
+- [ ] Each dock visibility setting behaves as described in the README, with a
+      fullscreen and a maximized window.
 - [ ] The pet leaves and returns, and reacts to hover and the house button.
 - [ ] With a GitHub username the avatar and popup show; without one there is no
       GitHub space.
@@ -131,5 +134,13 @@ Two rules for every change:
   before the first write.
 - **Only add art you have the right to share.** Original work, or a license
   compatible with Apache-2.0. No characters or mascots from other products.
+
+## Releases
+
+Every push to `main` that changes more than documentation is tested and, if it
+passes, tagged and published with its `.deb` by
+`.github/workflows/release.yml`. The patch number goes up by itself; to start a
+new minor or major version, raise `version` in `Cargo.toml`. Put `[skip ci]` in
+the commit message to push without releasing. Do not create tags by hand.
 
 Contributions are accepted under the project's [Apache-2.0 license](LICENSE).

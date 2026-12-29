@@ -10,6 +10,7 @@ pub mod pet;
 pub mod platform;
 pub mod render;
 pub mod snapshot;
+pub mod stats;
 pub mod theme;
 #[cfg(feature = "gui")]
 pub mod ui;

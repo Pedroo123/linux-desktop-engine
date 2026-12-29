@@ -246,6 +246,7 @@ impl Theme {
              .dock button:hover {{ background: alpha({accent}, 0.28); }}\n\
              .dock .indicator {{ min-width: 6px; min-height: 4px; border-radius: 2px; }}\n\
              .dock .running .indicator {{ background: {accent}; }}\n\
+             .dock .stats {{ font-size: 11px; font-weight: bold; font-feature-settings: \"tnum\"; }}\n\
              .dock .active .indicator {{ min-width: 16px; background: {alt}; }}\n\
              .dock separator {{ background: alpha({text}, 0.3); margin: 4px; }}\n\
              popover.lde-popover > contents {{ background: {background}; color: {text}; }}\n\

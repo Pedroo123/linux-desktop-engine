@@ -14,6 +14,19 @@ pub struct Settings {
     pub theme: Option<String>,
     /// GitHub username. The tray slot only exists when this is set.
     pub github: Option<String>,
+    pub dock_visibility: DockVisibility,
+}
+
+/// When the dock is on screen.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum DockVisibility {
+    /// Out of the way while the focused app is fullscreen.
+    #[default]
+    HideOnFullscreen,
+    /// Hidden until the pointer touches its screen edge.
+    AutoHide,
+    AlwaysShow,
 }
 
 impl Settings {
@@ -35,5 +48,18 @@ impl Settings {
         fs::write(&temporary, toml::to_string_pretty(self).map_err(msg)?)?;
         fs::rename(temporary, path)?;
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn older_settings_get_the_default_visibility() {
+        let settings: Settings = toml::from_str("theme = \"summer\"").unwrap();
+        assert_eq!(settings.dock_visibility, DockVisibility::HideOnFullscreen);
+        let settings: Settings = toml::from_str("dock_visibility = \"auto-hide\"").unwrap();
+        assert_eq!(settings.dock_visibility, DockVisibility::AutoHide);
     }
 }

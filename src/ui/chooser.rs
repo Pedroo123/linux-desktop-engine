@@ -8,7 +8,7 @@ use gtk4::{gio, glib};
 use super::{APP_ID, editor, pet_view::PetView, wallpaper};
 use crate::{
     actions, bundle,
-    config::Settings,
+    config::{DockVisibility, Settings},
     github,
     paths::Dirs,
     platform,
@@ -75,6 +75,7 @@ fn build(application: &adw::Application) {
     });
     github.add(&entry);
     page.append(&github);
+    page.append(&chooser.dock_group());
 
     let buttons = gtk4::Box::new(gtk4::Orientation::Horizontal, 12);
     buttons.set_halign(gtk4::Align::Center);
@@ -192,6 +193,37 @@ impl Chooser {
             Ok(()) => self.toast("Your desktop is back the way it was"),
             Err(error) => self.toast(&error.to_string()),
         }
+    }
+
+    fn dock_group(&self) -> adw::PreferencesGroup {
+        const CHOICES: [(&str, DockVisibility); 3] = [
+            ("Hide on fullscreen", DockVisibility::HideOnFullscreen),
+            ("Auto-hide", DockVisibility::AutoHide),
+            ("Always show", DockVisibility::AlwaysShow),
+        ];
+        let row = adw::ComboRow::builder()
+            .title("Visibility")
+            .subtitle("Auto-hide: touch the screen edge to bring the dock back")
+            .model(&gtk4::StringList::new(&CHOICES.map(|c| c.0)))
+            .build();
+        let current = Settings::load(&self.dirs).map(|s| s.dock_visibility).unwrap_or_default();
+        row.set_selected(CHOICES.iter().position(|c| c.1 == current).unwrap_or(0) as u32);
+        let dirs = self.dirs.clone();
+        let toasts = self.toasts.clone();
+        row.connect_selected_notify(move |row| {
+            let Some((_, visibility)) = CHOICES.get(row.selected() as usize) else { return };
+            let saved = Settings::load(&dirs).and_then(|mut settings| {
+                settings.dock_visibility = *visibility;
+                settings.save(&dirs)
+            });
+            if let Err(error) = saved {
+                toasts.add_toast(adw::Toast::new(&glib::markup_escape_text(&error.to_string())));
+            }
+        });
+        let group = adw::PreferencesGroup::new();
+        group.set_title("Dock");
+        group.add(&row);
+        group
     }
 
     fn link_github(&self, user: &str) {

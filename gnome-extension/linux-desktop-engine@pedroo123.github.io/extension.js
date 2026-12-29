@@ -117,7 +117,11 @@ export default class DesktopEngineExtension extends Extension {
         window.make_above();
         if (frame.x !== x || frame.y !== y)
             window.move_frame(true, x, y);
-        this._reserve(area, edge, thickness + GAP);
+        // Zero while the dock is hidden or auto-hiding.
+        if (thickness > 0)
+            this._reserve(area, edge, thickness + GAP);
+        else
+            this._removeStrut();
     }
 
     // Stops maximized windows from covering the dock.

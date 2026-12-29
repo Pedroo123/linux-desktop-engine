@@ -21,15 +21,21 @@ use super::{
 };
 use crate::{
     apps::{self, DesktopApp},
-    config::Settings,
+    config::{DockVisibility, Settings},
     github,
     paths::Dirs,
     platform::{self, Desktop},
+    stats::{CpuTimes, Memory},
     theme::{self, Position, Theme},
 };
 
 const GAP: i32 = 8;
 const TICK: Duration = Duration::from_millis(70);
+const STATS: Duration = Duration::from_secs(2);
+/// How long an auto-hidden dock waits after the pointer leaves.
+const LINGER: Duration = Duration::from_millis(700);
+/// The strip at the screen edge that brings a hidden dock back.
+const REVEAL: i32 = 3;
 
 struct Session {
     application: adw::Application,
@@ -177,8 +183,10 @@ impl Session {
 
         let pet = PetView::new(theme);
         let tray = gtk4::Box::new(along, theme.dock.spacing as i32);
-        if let Some(user) = &settings.github {
-            tray.append(&self.github_button(user, theme.dock.icon_size as i32));
+        tray.append(&stats_label(vertical));
+        let github = settings.github.as_ref().map(|user| self.github_button(user, theme.dock.icon_size as i32));
+        if let Some(github) = &github {
+            tray.append(github);
         }
         let paw = gtk4::Button::from_icon_name("user-home-symbolic");
         paw.set_tooltip_text(Some("Call the pet"));
@@ -233,11 +241,23 @@ impl Session {
             window.set_layer(Layer::Top);
             window.set_keyboard_mode(KeyboardMode::OnDemand);
             window.set_anchor(edge, true);
-            window.set_margin(edge, GAP);
+            // An auto-hidden dock reaches the screen edge, so the pointer can
+            // find it there; the gap is then drawn inside the window.
+            if settings.dock_visibility == DockVisibility::AutoHide {
+                match position {
+                    Position::Bottom => layout.set_margin_bottom(GAP),
+                    Position::Top => layout.set_margin_top(GAP),
+                    Position::Left => layout.set_margin_start(GAP),
+                    Position::Right => layout.set_margin_end(GAP),
+                }
+            } else {
+                window.set_margin(edge, GAP);
+            }
         }
 
         self.fill_apps(&icons, theme, pet.clone());
-        self.follow(&window, &dock, &paw, &lane, pet, position);
+        let visibility = Visibility::new(self, &window, settings.dock_visibility, github);
+        self.follow(&window, &dock, &paw, &lane, pet, position, visibility);
         window
     }
 
@@ -337,6 +357,7 @@ impl Session {
         lane: &gtk4::Fixed,
         pet: Option<PetView>,
         position: Position,
+        mut visibility: Visibility,
     ) {
         let vertical = position.is_vertical();
         let lane_first = matches!(position, Position::Bottom | Position::Right);
@@ -345,6 +366,7 @@ impl Session {
         let lane = lane.clone();
         let mut last = Instant::now();
         let mut region: Vec<[i32; 4]> = Vec::new();
+        let mut zone = 0;
         animate(window, TICK, move |window| {
             let dt = last.elapsed().as_secs_f32().min(0.5);
             last = Instant::now();
@@ -373,7 +395,32 @@ impl Session {
                 pet.view.set_opacity(if pet.is_home() && !pet.flies() { 0.95 } else { 1.0 });
                 clickable.extend(bounds(pet.view.upcast_ref()));
             }
-            if clickable != region
+            let shown = visibility.update();
+            if let Some(content) = window.child() {
+                // A short fade in and out.
+                let target = if shown { 1.0 } else { 0.0 };
+                let opacity = content.opacity();
+                content.set_opacity(opacity + (target - opacity).clamp(-0.25, 0.25));
+            }
+            let drawn = bounds(dock.upcast_ref()).unwrap_or_default();
+            let auto = visibility.mode == DockVisibility::AutoHide;
+            let edge_area = |thickness| edge_strip(&position, drawn, window.width(), window.height(), thickness);
+            if !shown {
+                clickable = if auto { vec![edge_area(Some(REVEAL))] } else { Vec::new() };
+            } else if auto {
+                // Includes the gap, or the pointer would "leave" on its way in.
+                clickable.push(edge_area(None));
+            }
+            // Windows may cover the pet's lane, but not the dock itself.
+            // The drawn size: `height()` would leave out padding and border.
+            let thickness = if !shown || auto {
+                0
+            } else if vertical {
+                drawn[2]
+            } else {
+                drawn[3]
+            };
+            if (clickable != region || thickness != zone)
                 && let Some(surface) = window.surface()
             {
                 let rectangles: Vec<cairo::RectangleInt> = clickable
@@ -381,11 +428,9 @@ impl Session {
                     .map(|r| cairo::RectangleInt::new(r[0], r[1], r[2], r[3]))
                     .collect();
                 surface.set_input_region(Some(&cairo::Region::create_rectangles(&rectangles)));
+                window.queue_draw();
                 region = clickable;
-                // Windows may cover the pet's lane, but not the dock itself.
-                // The drawn size: `height()` would leave out padding and border.
-                let drawn = bounds(dock.upcast_ref()).unwrap_or_default();
-                let thickness = if vertical { drawn[2] } else { drawn[3] };
+                zone = thickness;
                 if window.is_layer_window() {
                     window.set_exclusive_zone(thickness);
                 } else {
@@ -446,6 +491,94 @@ impl Session {
         });
         button
     }
+}
+
+/// The area between the dock and the window's screen-side edge, or only the
+/// outermost `thickness` pixels of it, spanning the length of the dock.
+fn edge_strip(position: &Position, dock: [i32; 4], width: i32, height: i32, thickness: Option<i32>) -> [i32; 4] {
+    let [x, y, w, h] = dock;
+    match position {
+        Position::Bottom => {
+            let top = thickness.map_or(y, |t| height - t);
+            [x, top, w, height - top]
+        }
+        Position::Top => [x, 0, w, thickness.unwrap_or(y + h)],
+        Position::Left => [0, y, thickness.unwrap_or(x + w), h],
+        Position::Right => {
+            let left = thickness.map_or(x, |t| width - t);
+            [left, y, width - left, h]
+        }
+    }
+}
+
+/// Decides whether the dock is on screen right now.
+struct Visibility {
+    mode: DockVisibility,
+    session: std::rc::Weak<Session>,
+    github: Option<gtk4::MenuButton>,
+    pointer: Rc<Cell<bool>>,
+    /// When the pointer, or the GitHub panel, was last in use.
+    used: Instant,
+}
+
+impl Visibility {
+    fn new(session: &Rc<Session>, window: &gtk4::Window, mode: DockVisibility, github: Option<gtk4::MenuButton>) -> Self {
+        let pointer = Rc::new(Cell::new(false));
+        let motion = gtk4::EventControllerMotion::new();
+        let inside = Rc::clone(&pointer);
+        motion.connect_enter(move |_, _, _| inside.set(true));
+        let inside = Rc::clone(&pointer);
+        motion.connect_leave(move |_| inside.set(false));
+        window.add_controller(motion);
+        // Starts visible for a moment, so it is clear where the dock lives.
+        Self { mode, session: Rc::downgrade(session), github, pointer, used: Instant::now() + Duration::from_secs(2) }
+    }
+
+    fn update(&mut self) -> bool {
+        match self.mode {
+            DockVisibility::AlwaysShow => true,
+            // Only the focused window counts: a fullscreen one on another
+            // workspace does not cover anything.
+            DockVisibility::HideOnFullscreen => !self
+                .session
+                .upgrade()
+                .is_some_and(|s| s.windows.borrow().iter().any(|w| w.fullscreen && w.active)),
+            DockVisibility::AutoHide => {
+                if self.pointer.get() || self.github.as_ref().is_some_and(|button| button.is_active()) {
+                    self.used = Instant::now();
+                }
+                Instant::now().saturating_duration_since(self.used) < LINGER
+            }
+        }
+    }
+}
+
+fn stats_label(vertical: bool) -> gtk4::Label {
+    let label = gtk4::Label::new(None);
+    label.add_css_class("stats");
+    label.set_width_chars(if vertical { 4 } else { 8 });
+    let mut before = CpuTimes::read();
+    let mut update = move |label: &gtk4::Label| {
+        let now = CpuTimes::read();
+        let cpu = now.zip(before).map(|(now, before)| now.percent_since(&before));
+        before = now.or(before);
+        let (Some(cpu), Some(memory)) = (cpu, Memory::read()) else { return };
+        let ram = memory.percent();
+        label.set_text(&if vertical {
+            format!("CPU\n{cpu}%\nRAM\n{ram}%")
+        } else {
+            format!("CPU {cpu}%\nRAM {ram}%")
+        });
+        let gib = |kib: u64| kib as f64 / (1024.0 * 1024.0);
+        label.set_tooltip_text(Some(&format!(
+            "Memory: {:.1} of {:.1} GiB in use",
+            gib(memory.used_kib),
+            gib(memory.total_kib)
+        )));
+    };
+    update(&label);
+    animate(&label, STATS, update);
+    label
 }
 
 fn edge_name(position: &Position) -> &'static str {

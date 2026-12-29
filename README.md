@@ -48,6 +48,22 @@ it.
 
 ![Theme chooser with the three seasons, the GitHub username field and the restore button](docs/media/chooser.png)
 
+## Your dock
+
+The dock shows how busy the processor is and how much memory is in use,
+updated every two seconds. Hover over it to see the amount of memory.
+
+Under **Dock → Visibility** in the app, choose when it is on screen:
+
+| Setting | Behavior |
+|---------|----------|
+| Hide on fullscreen (default) | Gets out of the way of a fullscreen app |
+| Auto-hide | Stays hidden until the pointer touches its screen edge |
+| Always show | Never hides itself |
+
+A maximized window is not fullscreen: it stops at the dock. Use **Auto-hide**
+to give maximized windows the whole screen.
+
 ## GitHub in your dock
 
 Type a username to add its avatar to the dock. Click it to see repositories and
