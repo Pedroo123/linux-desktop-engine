@@ -6,6 +6,10 @@
 ![Built with Rust and GTK4](https://img.shields.io/badge/built%20with-Rust%20%2B%20GTK4-b7410e)
 ![Desktops: COSMIC and GNOME](https://img.shields.io/badge/desktop-COSMIC%20%7C%20GNOME-48b9c7)
 
+![A custom theme: an animated video wallpaper with a slim dock, the dog in a beanie, CPU and RAM readings and a GitHub avatar](docs/media/showcase.png)
+
+*A custom theme made with **Create your own**: a video wallpaper and a slim dock.*
+
 **Linux desktop customization in one click.** Seasonal themes for the
 **COSMIC** (Pop!_OS) and **GNOME** desktops on Debian-based distributions: a
 live, moving wallpaper, a matching color palette and a dock with a little pixel
