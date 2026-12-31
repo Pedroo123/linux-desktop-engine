@@ -1,6 +1,6 @@
-//! Processor and memory use, read from `/proc`.
+//! Processor, memory and disk use.
 
-use std::fs;
+use std::{ffi::CString, fs, os::unix::ffi::OsStrExt, path::Path};
 
 /// Processor time counters since boot.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -61,6 +61,36 @@ impl Memory {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Disk {
+    pub used_bytes: u64,
+    /// What ordinary programs can still write.
+    pub free_bytes: u64,
+}
+
+impl Disk {
+    /// The file system holding `path`.
+    pub fn read(path: &Path) -> Option<Self> {
+        let path = CString::new(path.as_os_str().as_bytes()).ok()?;
+        // SAFETY: `statvfs` only writes into the struct it is given.
+        let mut stats: libc::statvfs = unsafe { std::mem::zeroed() };
+        if unsafe { libc::statvfs(path.as_ptr(), &mut stats) } != 0 {
+            return None;
+        }
+        let bytes = |blocks: u64| blocks.saturating_mul(stats.f_frsize as u64);
+        Some(Self {
+            used_bytes: bytes((stats.f_blocks as u64).saturating_sub(stats.f_bfree as u64)),
+            free_bytes: bytes(stats.f_bavail as u64),
+        })
+    }
+
+    /// Counted like `df`: blocks reserved for root are not part of the total.
+    pub fn percent(&self) -> u32 {
+        let total = self.used_bytes + self.free_bytes;
+        (self.used_bytes * 100).div_ceil(total.max(1)) as u32
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -71,6 +101,12 @@ mod tests {
         let second = CpuTimes::parse("cpu  150 0 150 800 100 0 0 0 50 0\n").unwrap();
         assert_eq!(second.percent_since(&first), 50);
         assert_eq!(second.percent_since(&second), 0);
+    }
+
+    #[test]
+    fn reads_disk_use() {
+        assert_eq!(Disk { used_bytes: 61, free_bytes: 39 }.percent(), 61);
+        assert!(Disk::read(Path::new("/")).is_some_and(|disk| disk.percent() <= 100));
     }
 
     #[test]

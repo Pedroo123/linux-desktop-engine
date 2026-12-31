@@ -23,6 +23,8 @@ pub struct Repo {
     pub url: String,
     pub description: String,
     pub stars: u64,
+    #[serde(default)]
+    pub language: String,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -34,6 +36,10 @@ pub struct Profile {
     pub repos: Vec<Repo>,
     pub activity: Vec<String>,
     pub fetched_at: u64,
+    #[serde(default)]
+    pub followers: u64,
+    #[serde(default)]
+    pub public_repos: u64,
 }
 
 pub fn valid_username(name: &str) -> bool {
@@ -125,6 +131,7 @@ pub fn parse(profile: &Value, repos: &Value, events: &Value) -> Result<Profile> 
             url: text(repo, "html_url"),
             description: text(repo, "description"),
             stars: repo["stargazers_count"].as_u64().unwrap_or(0),
+            language: text(repo, "language"),
         })
         .filter(|repo| is_github_page(&repo.url))
         .collect();
@@ -137,6 +144,8 @@ pub fn parse(profile: &Value, repos: &Value, events: &Value) -> Result<Profile> 
         repos,
         activity,
         fetched_at: now(),
+        followers: profile["followers"].as_u64().unwrap_or(0),
+        public_repos: profile["public_repos"].as_u64().unwrap_or(0),
     })
 }
 

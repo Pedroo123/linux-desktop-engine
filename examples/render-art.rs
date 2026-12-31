@@ -31,10 +31,17 @@ fn main() -> Result<()> {
     let dog = PetStyle { kind: PetKind::Dog, ..Default::default() };
     let winter = PetStyle { beanie: true, ..dog.clone() };
     let poses = [sprite::Pose::Sit, sprite::Pose::Stand, sprite::Pose::Step];
-    let mut sheet = Canvas::new(sprite::WIDTH * 3, sprite::HEIGHT * 3);
+    let mut sheet = Canvas::new(sprite::WIDTH * 3, sprite::HEIGHT * 6);
     sheet.rect(0, 0, sheet.width, sheet.height, Rgba::rgb(0x9fc6d8));
     for (column, pose) in poses.into_iter().enumerate() {
-        for (row, picture) in [sprite::dog(&dog, pose), sprite::dog(&winter, pose), sprite::bee(pose)].iter().enumerate() {
+        for (row, picture) in [
+            sprite::dog(&dog, pose),
+            sprite::dog(&winter, pose),
+            sprite::cat(&winter, pose),
+            sprite::bunny(&dog, pose),
+            sprite::ghost(pose),
+            sprite::bee(pose),
+        ].iter().enumerate() {
             sheet.blit(picture, column as i32 * sprite::WIDTH, row as i32 * sprite::HEIGHT, false);
         }
     }

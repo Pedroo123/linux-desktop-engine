@@ -93,6 +93,118 @@ const BEE_DOWN: [&str; 14] = [
     "....................",
 ];
 
+const CAT_HEAD_AND_BODY: [&str; 11] = [
+    "....................",
+    ".g.........g....g...",
+    "gg.........gg..gg...",
+    "gd.........gpggpg...",
+    "gg.........gggggg...",
+    ".gg........ggkggkg..",
+    ".ggggggggggggggpgg..",
+    "..gdggdggdgggwwww...",
+    "...ggggggggggggg....",
+    "...gggwwwwwwggg.....",
+    "...gg.......gg......",
+];
+const CAT_STAND: [&str; 3] = [
+    "...gg.......gg......",
+    "...gg.......gg......",
+    "...ww.......ww......",
+];
+const CAT_STEP: [&str; 3] = [
+    "..gg.........gg.....",
+    ".gg...........gg....",
+    ".ww...........ww....",
+];
+const CAT_SIT: [&str; 14] = [
+    "....................",
+    "...........g....g...",
+    "...........gg..gg...",
+    "...........gpggpg...",
+    "...........gggggg...",
+    "...........ggkggkg..",
+    "...........ggggpgg..",
+    "..........gggwwww...",
+    ".........ggggwww....",
+    "g.......gggggww.....",
+    "g......ggdgggww.....",
+    "gg....gggggggww.....",
+    ".gg..gdggggg.gg.....",
+    "..ggggggg...wwww....",
+];
+const BUNNY_HEAD_AND_BODY: [&str; 11] = [
+    "...........hh.hh....",
+    "...........hp.hp....",
+    "...........hp.hp....",
+    "...........hp.hp....",
+    "...........hhhhhh...",
+    "...........hhhkhhh..",
+    "...........hhhhhhp..",
+    ".hh..hhhhhhhhhhhh...",
+    "hhhhhhhhhhhhhhhh....",
+    "hh.hhhhhhhhllhhh....",
+    "...hhhhlllllhhh.....",
+];
+const BUNNY_STAND: [&str; 3] = [
+    "...hhh......hh......",
+    "...hhh......hh......",
+    "..llll......lll.....",
+];
+const BUNNY_STEP: [&str; 3] = [
+    "..hhh.........hh....",
+    ".hhh...........hh...",
+    "llll...........lll..",
+];
+const BUNNY_SIT: [&str; 14] = [
+    "...........hh.hh....",
+    "...........hp.hp....",
+    "...........hp.hp....",
+    "...........hp.hp....",
+    "...........hhhhhh...",
+    "...........hhhkhhh..",
+    "...........hhhhhhp..",
+    "..........hhhhhhh...",
+    "........hhhhhhhh....",
+    "......hhhhhhhhhl....",
+    ".....hhhhhhhhhll....",
+    ".hh.hhhlhhhhhhl.....",
+    "hhhhhhhlhhhh.hh.....",
+    ".hhhlllllll.llll....",
+];
+/// Floats, so only its hem moves.
+const GHOST_A: [&str; 14] = [
+    "........hhhhh.......",
+    "......hhhhhhhhh.....",
+    ".....hhhhhhhhhhh....",
+    ".....hhhhhhhhhhh....",
+    "....hhhhhkkhhkkhl...",
+    "....hhhhhkkhhkkhl...",
+    "...hhhhhhhhhhhhhl...",
+    "..hhhhhhpphhkkhpl...",
+    ".hh.hhhhhhhhkkhhl...",
+    "....lhhhhhhhhhhhl...",
+    "....lhhhhhhhhhhhl...",
+    "....lhhhhhhhhhhhl...",
+    "....hhh.hhh.hhh.h...",
+    ".....h...h...h......",
+];
+const GHOST_B: [&str; 14] = [
+    "........hhhhh.......",
+    "......hhhhhhhhh.....",
+    ".....hhhhhhhhhhh....",
+    ".....hhhhhhhhhhh....",
+    "....hhhhhkkhhkkhl...",
+    "....hhhhhkkhhkkhl...",
+    "...hhhhhhhhhhhhhl...",
+    ".hhhhhhhpphhkkhpl...",
+    "....hhhhhhhhkkhhl...",
+    "....lhhhhhhhhhhhl...",
+    "....lhhhhhhhhhhhl...",
+    "....lhhhhhhhhhhhl...",
+    "....h.hhh.hhh.hhh...",
+    ".......h...h...h....",
+];
+
 pub const WIDTH: i32 = 20;
 pub const HEIGHT: i32 = 16;
 
@@ -109,6 +221,11 @@ fn color(code: u8) -> Option<Rgba> {
         b's' => 0x6b5a4a,
         b'b' => 0xd1495b,
         b'w' => 0xf6f8ff,
+        b'g' => 0x8d8f9e,
+        b'd' => 0x5d5f70,
+        b'p' => 0xf28aa0,
+        b'h' => 0xf4f5ff,
+        b'l' => 0xbcc3e6,
         _ => return None,
     };
     Some(Rgba::rgb(value))
@@ -144,6 +261,42 @@ pub fn dog(style: &PetStyle, pose: Pose) -> Canvas {
     canvas
 }
 
+/// A pet with sitting and walking drawings, placed like the dog's.
+fn walker(style: &PetStyle, pose: Pose, sit: &[&str], body: &[&str], stand: &[&str], step: &[&str]) -> Canvas {
+    let mut canvas = Canvas::new(WIDTH, HEIGHT);
+    match pose {
+        Pose::Sit => paint(&mut canvas, sit, 2),
+        Pose::Stand => {
+            paint(&mut canvas, body, 2);
+            paint(&mut canvas, stand, 13);
+        }
+        Pose::Step => {
+            paint(&mut canvas, body, 2);
+            paint(&mut canvas, step, 13);
+        }
+    }
+    if style.beanie {
+        paint(&mut canvas, &BEANIE, if pose == Pose::Sit { 1 } else { 0 });
+    }
+    canvas
+}
+
+pub fn cat(style: &PetStyle, pose: Pose) -> Canvas {
+    walker(style, pose, &CAT_SIT, &CAT_HEAD_AND_BODY, &CAT_STAND, &CAT_STEP)
+}
+
+pub fn bunny(style: &PetStyle, pose: Pose) -> Canvas {
+    // The ears leave no room for a beanie.
+    let style = PetStyle { beanie: false, ..style.clone() };
+    walker(&style, pose, &BUNNY_SIT, &BUNNY_HEAD_AND_BODY, &BUNNY_STAND, &BUNNY_STEP)
+}
+
+pub fn ghost(pose: Pose) -> Canvas {
+    let mut canvas = Canvas::new(WIDTH, HEIGHT);
+    paint(&mut canvas, if pose == Pose::Step { &GHOST_B } else { &GHOST_A }, 1);
+    canvas
+}
+
 pub fn bee(pose: Pose) -> Canvas {
     let mut canvas = Canvas::new(WIDTH, HEIGHT);
     let rows = if pose == Pose::Step { &BEE_DOWN } else { &BEE_UP };
@@ -171,7 +324,8 @@ mod tests {
 
     #[test]
     fn art_rows_fit_and_poses_differ() {
-        for rows in [&DOG_HEAD_AND_BODY[..], &DOG_STAND, &DOG_STEP, &DOG_SIT, &BEANIE, &BEE_UP, &BEE_DOWN] {
+        for rows in [&DOG_HEAD_AND_BODY[..], &DOG_STAND, &DOG_STEP, &DOG_SIT, &BEANIE, &BEE_UP, &BEE_DOWN, &CAT_HEAD_AND_BODY, &CAT_STAND, &CAT_STEP, &CAT_SIT,
+            &BUNNY_HEAD_AND_BODY, &BUNNY_STAND, &BUNNY_STEP, &BUNNY_SIT, &GHOST_A, &GHOST_B] {
             assert!(rows.iter().all(|row| row.len() == WIDTH as usize), "{rows:?}");
         }
         let style = PetStyle { kind: PetKind::Dog, ..Default::default() };
@@ -179,6 +333,9 @@ mod tests {
         assert_ne!(dog(&style, Pose::Stand), dog(&style, Pose::Step));
         assert_ne!(dog(&style, Pose::Stand), dog(&winter, Pose::Stand));
         assert_ne!(bee(Pose::Stand), bee(Pose::Step));
+        assert_ne!(cat(&style, Pose::Stand), cat(&style, Pose::Step));
+        assert_ne!(bunny(&style, Pose::Stand), bunny(&style, Pose::Step));
+        assert_ne!(ghost(Pose::Stand), ghost(Pose::Step));
     }
 
     #[test]

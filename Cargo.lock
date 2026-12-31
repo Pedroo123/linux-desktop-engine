@@ -1149,6 +1149,7 @@ dependencies = [
  "gtk4",
  "gtk4-layer-shell",
  "libadwaita",
+ "libc",
  "palette",
  "png",
  "serde",

@@ -8,11 +8,12 @@ use gtk4::{gio, glib};
 use super::{APP_ID, editor, pet_view::PetView, wallpaper};
 use crate::{
     actions, bundle,
-    config::{DockVisibility, Settings},
+    config::{Companion, DockVisibility, Settings},
     github,
     paths::Dirs,
     platform,
     theme::{self, Theme},
+    tuning,
 };
 
 pub struct Chooser {
@@ -76,6 +77,7 @@ fn build(application: &adw::Application) {
     github.add(&entry);
     page.append(&github);
     page.append(&chooser.dock_group());
+    page.append(&chooser.performance_group());
 
     let buttons = gtk4::Box::new(gtk4::Orientation::Horizontal, 12);
     buttons.set_halign(gtk4::Align::Center);
@@ -120,7 +122,9 @@ impl Chooser {
         while let Some(child) = self.cards.first_child() {
             self.cards.remove(&child);
         }
-        for theme in theme::all(&self.dirs) {
+        let companion = Settings::load(&self.dirs).map(|s| s.companion).unwrap_or_default();
+        for mut theme in theme::all(&self.dirs) {
+            companion.apply(&mut theme.pet);
             self.cards.insert(&self.card(&theme), -1);
         }
     }
@@ -151,7 +155,8 @@ impl Chooser {
             let edit = gtk4::Button::from_icon_name("document-edit-symbolic");
             edit.set_tooltip_text(Some("Edit"));
             let weak = Rc::downgrade(self);
-            let existing = theme.clone();
+            // The saved theme, without the companion chosen for all themes.
+            let existing = theme::find(&self.dirs, &theme.id).unwrap_or_else(|_| theme.clone());
             edit.connect_clicked(move |_| {
                 if let Some(chooser) = weak.upgrade() {
                     editor::open(&chooser, Some(existing.clone()));
@@ -195,7 +200,7 @@ impl Chooser {
         }
     }
 
-    fn dock_group(&self) -> adw::PreferencesGroup {
+    fn dock_group(self: &Rc<Self>) -> adw::PreferencesGroup {
         const CHOICES: [(&str, DockVisibility); 3] = [
             ("Hide on fullscreen", DockVisibility::HideOnFullscreen),
             ("Auto-hide", DockVisibility::AutoHide),
@@ -223,7 +228,63 @@ impl Chooser {
         let group = adw::PreferencesGroup::new();
         group.set_title("Dock");
         group.add(&row);
+        group.add(&self.companion_row());
         group
+    }
+
+    fn companion_row(self: &Rc<Self>) -> adw::ComboRow {
+        const CHOICES: [(&str, Companion); 7] = [
+            ("The theme's own", Companion::Theme),
+            ("Dog", Companion::Dog),
+            ("Cat", Companion::Cat),
+            ("Bunny", Companion::Bunny),
+            ("Ghost", Companion::Ghost),
+            ("Bee", Companion::Bee),
+            ("No pet", Companion::Hidden),
+        ];
+        let row = adw::ComboRow::builder()
+            .title("Companion")
+            .model(&gtk4::StringList::new(&CHOICES.map(|c| c.0)))
+            .build();
+        let current = Settings::load(&self.dirs).map(|s| s.companion).unwrap_or_default();
+        row.set_selected(CHOICES.iter().position(|c| c.1 == current).unwrap_or(0) as u32);
+        let weak = Rc::downgrade(self);
+        row.connect_selected_notify(move |row| {
+            let (Some(chooser), Some((_, companion))) = (weak.upgrade(), CHOICES.get(row.selected() as usize)) else {
+                return;
+            };
+            chooser.save(|settings| settings.companion = *companion);
+            chooser.reload();
+        });
+        row
+    }
+
+    fn performance_group(self: &Rc<Self>) -> adw::PreferencesGroup {
+        let row = adw::SwitchRow::builder()
+            .title("Low memory mode")
+            .subtitle("Still wallpaper, and video wallpapers off")
+            .active(Settings::load(&self.dirs).is_ok_and(|s| s.low_memory))
+            .build();
+        let weak = Rc::downgrade(self);
+        row.connect_active_notify(move |row| {
+            if let Some(chooser) = weak.upgrade() {
+                chooser.save(|settings| settings.low_memory = row.is_active());
+            }
+        });
+        let group = adw::PreferencesGroup::new();
+        group.set_title("Performance");
+        group.add(&row);
+        group
+    }
+
+    fn save(&self, change: impl FnOnce(&mut Settings)) {
+        let saved = Settings::load(&self.dirs).and_then(|mut settings| {
+            change(&mut settings);
+            settings.save(&self.dirs)
+        });
+        if let Err(error) = saved {
+            self.toast(&error.to_string());
+        }
     }
 
     fn link_github(&self, user: &str) {
@@ -259,7 +320,7 @@ impl Chooser {
 }
 
 fn start_session() -> std::io::Result<()> {
-    let mut child = Command::new(std::env::current_exe()?).arg("--session").spawn()?;
+    let mut child = tuning::clean(&mut Command::new(std::env::current_exe()?)).arg("--session").spawn()?;
     std::thread::spawn(move || child.wait());
     Ok(())
 }

@@ -32,6 +32,9 @@ fn art(theme: &Theme) -> Option<Art> {
     match style.kind {
         PetKind::Dog => Some(drawn(&|pose| sprite::dog(style, pose), false)),
         PetKind::Bee => Some(drawn(&sprite::bee, true)),
+        PetKind::Cat => Some(drawn(&|pose| sprite::cat(style, pose), false)),
+        PetKind::Bunny => Some(drawn(&|pose| sprite::bunny(style, pose), false)),
+        PetKind::Ghost => Some(drawn(&sprite::ghost, true)),
         PetKind::Sheet => {
             let sheet = load_png(&theme.asset(style.sheet.as_deref()?))
                 .inspect_err(|error| eprintln!("cannot load pet sprite sheet: {error}"))

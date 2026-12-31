@@ -12,6 +12,7 @@ pub mod render;
 pub mod snapshot;
 pub mod stats;
 pub mod theme;
+pub mod tuning;
 #[cfg(feature = "gui")]
 pub mod ui;
 

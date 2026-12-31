@@ -21,10 +21,13 @@ const POSITIONS: [(&str, Position); 4] = [
     ("Left", Position::Left),
     ("Right", Position::Right),
 ];
-const PETS: [(&str, PetKind, bool); 5] = [
+const PETS: [(&str, PetKind, bool); 8] = [
     ("Dog", PetKind::Dog, false),
     ("Dog with a beanie", PetKind::Dog, true),
     ("Bee", PetKind::Bee, false),
+    ("Cat", PetKind::Cat, false),
+    ("Bunny", PetKind::Bunny, false),
+    ("Ghost", PetKind::Ghost, false),
     ("My sprite sheet", PetKind::Sheet, false),
     ("No pet", PetKind::None, false),
 ];

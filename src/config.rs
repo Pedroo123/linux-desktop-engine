@@ -5,6 +5,7 @@ use serde::{Deserialize, Serialize};
 use crate::{
     error::{Result, msg},
     paths::Dirs,
+    theme::{PetKind, PetStyle},
 };
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -15,6 +16,38 @@ pub struct Settings {
     /// GitHub username. The tray slot only exists when this is set.
     pub github: Option<String>,
     pub dock_visibility: DockVisibility,
+    pub companion: Companion,
+    /// Still wallpaper and software drawing, to save memory.
+    pub low_memory: bool,
+}
+
+/// Which pet walks the dock, whatever the theme says.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Companion {
+    /// The one the theme comes with.
+    #[default]
+    Theme,
+    Dog,
+    Cat,
+    Bunny,
+    Ghost,
+    Bee,
+    Hidden,
+}
+
+impl Companion {
+    pub fn apply(self, pet: &mut PetStyle) {
+        pet.kind = match self {
+            Self::Theme => return,
+            Self::Dog => PetKind::Dog,
+            Self::Cat => PetKind::Cat,
+            Self::Bunny => PetKind::Bunny,
+            Self::Ghost => PetKind::Ghost,
+            Self::Bee => PetKind::Bee,
+            Self::Hidden => PetKind::None,
+        };
+    }
 }
 
 /// When the dock is on screen.

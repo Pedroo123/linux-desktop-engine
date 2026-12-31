@@ -1,6 +1,6 @@
 use std::process::ExitCode;
 
-use linux_desktop_engine::{Result, actions, paths::Dirs, platform, theme};
+use linux_desktop_engine::{Result, actions, config::Settings, paths::Dirs, platform, theme, tuning};
 
 const HELP: &str = "linux-desktop-engine [OPTION]
 
@@ -61,6 +61,7 @@ fn restore() -> Result<()> {
 #[cfg(feature = "gui")]
 fn gui(session: bool) -> ExitCode {
     use linux_desktop_engine::ui;
+    tuning::apply(Settings::load(&Dirs::from_env()).is_ok_and(|s| s.low_memory));
     let code = if session { ui::session::run() } else { ui::chooser::run() };
     ExitCode::from(code.get())
 }

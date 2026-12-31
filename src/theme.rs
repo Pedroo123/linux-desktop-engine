@@ -73,6 +73,9 @@ pub enum PetKind {
     #[default]
     Dog,
     Bee,
+    Cat,
+    Bunny,
+    Ghost,
     /// A user-supplied horizontal sprite strip.
     Sheet,
     None,
@@ -249,8 +252,15 @@ impl Theme {
              .dock .stats {{ font-size: 11px; font-weight: bold; font-feature-settings: \"tnum\"; }}\n\
              .dock .active .indicator {{ min-width: 16px; background: {alt}; }}\n\
              .dock separator {{ background: alpha({text}, 0.3); margin: 4px; }}\n\
-             popover.lde-popover > contents {{ background: {background}; color: {text}; }}\n\
-             popover.lde-popover link {{ color: {accent}; }}\n",
+             popover.lde-popover > contents, popover.lde-popover > arrow {{ background: {background}; color: {text}; border: 2px solid {accent}; }}\n\
+             popover.lde-popover > contents {{ border-radius: 18px; padding: 14px; }}\n\
+             popover.lde-popover .lde-section {{ font-size: 11px; font-weight: bold; letter-spacing: 1px; opacity: 0.65; margin-top: 8px; }}\n\
+             popover.lde-popover .lde-small {{ font-size: 12px; opacity: 0.75; }}\n\
+             popover.lde-popover .lde-stars {{ font-size: 12px; font-weight: bold; color: {alt}; }}\n\
+             popover.lde-popover .lde-dot {{ min-width: 7px; min-height: 7px; border-radius: 4px; background: {accent}; }}\n\
+             popover.lde-popover button.lde-card {{ background: {surface}; color: {text}; border-radius: 10px; padding: 7px 10px; font-weight: normal; }}\n\
+             popover.lde-popover button.lde-card:hover {{ background: mix({surface}, {accent}, 0.3); }}\n\
+             popover.lde-popover button.lde-open {{ background: {accent}; color: {background}; border-radius: 10px; padding: 7px; margin-top: 8px; font-weight: bold; }}\n",
             r = surface.0,
             g = surface.1,
             b = surface.2,
@@ -262,6 +272,7 @@ impl Theme {
             accent = p.accent,
             alt = p.accent_alt,
             background = p.background,
+            surface = p.surface,
         )
     }
 }

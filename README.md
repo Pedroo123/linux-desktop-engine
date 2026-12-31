@@ -54,8 +54,8 @@ it.
 
 ## Your dock
 
-The dock shows how busy the processor is and how much memory is in use,
-updated every two seconds. Hover over it to see the amount of memory.
+The dock shows how busy the processor is, how much memory is in use and how
+full the disk is, updated every two seconds. Hover over it to see the amounts.
 
 Under **Dock → Visibility** in the app, choose when it is on screen:
 
@@ -67,6 +67,27 @@ Under **Dock → Visibility** in the app, choose when it is on screen:
 
 A maximized window is not fullscreen: it stops at the dock. Use **Auto-hide**
 to give maximized windows the whole screen.
+
+Under **Dock → Companion**, keep the theme's pet, pick a dog, cat, bunny,
+ghost or bee for every theme, or hide it.
+
+## Saving memory
+
+Turn on **Performance → Low memory mode** to keep the wallpaper still and draw
+without the graphics card. Video wallpapers are switched off in this mode, so
+your own desktop wallpaper shows instead; GIFs show their first frame.
+
+Measured on one COSMIC machine with an AMD card:
+
+| Theme | Normal | Low memory mode |
+|-------|--------|-----------------|
+| Built-in | about 150 MB | about 90 MB |
+| 1080p video wallpaper | up to 235 MB | about 70 MB |
+
+The trade-off: animating the pet without the graphics card takes more processor
+time (about 10–15% of one core, against 2% for a built-in theme normally). A
+video wallpaper in normal mode is by far the heaviest choice, at more than half
+a core.
 
 ## GitHub in your dock
 

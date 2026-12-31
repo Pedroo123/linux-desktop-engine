@@ -2,6 +2,7 @@
 
 pub mod chooser;
 pub mod editor;
+pub mod github_panel;
 pub mod pet_view;
 pub mod pixel;
 pub mod session;

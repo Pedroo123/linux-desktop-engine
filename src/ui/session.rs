@@ -5,15 +5,18 @@ use std::{
     cell::{Cell, RefCell},
     collections::{HashMap, HashSet},
     rc::Rc,
+    os::unix::process::CommandExt,
+    process::Command,
     time::{Duration, Instant},
 };
 
 use adw::prelude::*;
-use gtk4::{cairo, gdk, gio, glib};
+use gtk4::{cairo, gdk, glib};
 use gtk4_layer_shell::{Edge, KeyboardMode, Layer, LayerShell};
 
 use super::{
     APP_ID,
+    github_panel,
     pet_view::PetView,
     pixel::animate,
     wallpaper,
@@ -22,11 +25,11 @@ use super::{
 use crate::{
     apps::{self, DesktopApp},
     config::{DockVisibility, Settings},
-    github,
     paths::Dirs,
     platform::{self, Desktop},
-    stats::{CpuTimes, Memory},
-    theme::{self, Position, Theme},
+    stats::{CpuTimes, Disk, Memory},
+    theme::{self, Position, Theme, WallpaperSpec},
+    tuning,
 };
 
 const GAP: i32 = 8;
@@ -88,6 +91,13 @@ pub fn run() -> glib::ExitCode {
     application.run_with_args::<&str>(&[])
 }
 
+/// Replaces this process with a fresh session. Returns only if that fails.
+fn restart() {
+    let error = std::env::current_exe()
+        .map(|exe| tuning::clean(&mut Command::new(exe)).arg("--session").exec());
+    eprintln!("cannot restart the dock: {error:?}");
+}
+
 fn monitors() -> Vec<gdk::Monitor> {
     gdk::Display::default()
         .map(|display| display.monitors().iter::<gdk::Monitor>().flatten().collect())
@@ -109,11 +119,16 @@ impl Session {
             self.application.quit();
             return;
         };
-        let Ok(theme) = theme::find(&self.dirs, &id) else {
+        // How graphics start cannot change in a running process.
+        if settings.low_memory != tuning::low_memory() {
+            restart();
+        }
+        let Ok(mut theme) = theme::find(&self.dirs, &id) else {
             eprintln!("theme {id:?} no longer exists");
             self.application.quit();
             return;
         };
+        settings.companion.apply(&mut theme.pet);
         let wanted = Some((settings.clone(), theme.clone(), monitors().len()));
         if *self.applied.borrow() == wanted {
             return;
@@ -123,7 +138,14 @@ impl Session {
             window.destroy();
         }
         self.css.load_from_string(&theme.dock_css());
-        let mut shown: Vec<gtk4::Window> = monitors().iter().map(|m| self.wallpaper(&theme, m)).collect();
+        // In low memory mode a video is not played: the desktop's own
+        // wallpaper stays.
+        let video = matches!(&theme.wallpaper, WallpaperSpec::Video { path } if !path.to_ascii_lowercase().ends_with(".gif"));
+        let mut shown: Vec<gtk4::Window> = if video && settings.low_memory {
+            Vec::new()
+        } else {
+            monitors().iter().map(|m| self.wallpaper(&theme, m)).collect()
+        };
         shown.push(self.dock(&theme, &settings));
         for window in &shown {
             window.present();
@@ -183,8 +205,8 @@ impl Session {
 
         let pet = PetView::new(theme);
         let tray = gtk4::Box::new(along, theme.dock.spacing as i32);
-        tray.append(&stats_label(vertical));
-        let github = settings.github.as_ref().map(|user| self.github_button(user, theme.dock.icon_size as i32));
+        tray.append(&stats_label(vertical, theme.dock.icon_size));
+        let github = settings.github.as_ref().map(|user| github_panel::button(&self.dirs, user, theme.dock.icon_size as i32));
         if let Some(github) = &github {
             tray.append(github);
         }
@@ -198,7 +220,8 @@ impl Session {
         let preferences = gtk4::Button::from_icon_name("preferences-desktop-appearance-symbolic");
         preferences.set_tooltip_text(Some("Change theme"));
         preferences.connect_clicked(|_| {
-            if let Err(error) = std::env::current_exe().and_then(|exe| std::process::Command::new(exe).spawn()) {
+            if let Err(error) = std::env::current_exe()
+                .and_then(|exe| tuning::clean(&mut Command::new(exe)).spawn()) {
                 eprintln!("cannot open the theme chooser: {error}");
             }
         });
@@ -440,57 +463,6 @@ impl Session {
             }
         });
     }
-
-    fn github_button(&self, user: &str, size: i32) -> gtk4::MenuButton {
-        let button = gtk4::MenuButton::new();
-        button.set_tooltip_text(Some(&format!("GitHub: {user}")));
-        let avatar = adw::Avatar::new(size * 3 / 4, Some(user), true);
-        button.set_child(Some(&avatar));
-        let popover = gtk4::Popover::new();
-        popover.add_css_class("lde-popover");
-        button.set_popover(Some(&popover));
-        let content = gtk4::Box::new(gtk4::Orientation::Vertical, 4);
-        content.append(&gtk4::Label::new(Some("Loading…")));
-        popover.set_child(Some(&content));
-
-        let dirs = self.dirs.clone();
-        let user = user.to_owned();
-        let load = move |content: gtk4::Box, avatar: adw::Avatar| {
-            let (dirs, user) = (dirs.clone(), user.clone());
-            glib::spawn_future_local(async move {
-                let loaded = gio::spawn_blocking(move || {
-                    let profile = github::load(&dirs, &user)?;
-                    let picture = github::avatar(&profile).ok();
-                    Ok::<_, crate::Error>((profile, picture))
-                })
-                .await;
-                while let Some(child) = content.first_child() {
-                    content.remove(&child);
-                }
-                match loaded {
-                    Ok(Ok((profile, picture))) => {
-                        if let Some(texture) = picture
-                            .and_then(|bytes| gdk::Texture::from_bytes(&glib::Bytes::from_owned(bytes)).ok())
-                        {
-                            avatar.set_custom_image(Some(&texture));
-                        }
-                        fill_profile(&content, &profile);
-                    }
-                    Ok(Err(error)) => content.append(&gtk4::Label::new(Some(&format!("GitHub: {error}")))),
-                    Err(_) => content.append(&gtk4::Label::new(Some("GitHub could not be loaded"))),
-                }
-            });
-        };
-        load(content.clone(), avatar.clone());
-        let mut age = Instant::now();
-        animate(&content, Duration::from_secs(60), move |content| {
-            if age.elapsed() >= github::REFRESH {
-                age = Instant::now();
-                load(content.clone(), avatar.clone());
-            }
-        });
-        button
-    }
 }
 
 /// The area between the dock and the window's screen-side edge, or only the
@@ -553,27 +525,37 @@ impl Visibility {
     }
 }
 
-fn stats_label(vertical: bool) -> gtk4::Label {
+fn stats_label(vertical: bool, icon_size: u32) -> gtk4::Label {
     let label = gtk4::Label::new(None);
     label.add_css_class("stats");
-    label.set_width_chars(if vertical { 4 } else { 8 });
+    // A small dock has room for two lines, a larger one for three.
+    let compact = !vertical && icon_size < 36;
+    label.set_width_chars(if vertical { 4 } else if compact { 15 } else { 8 });
+    // A sandbox has its own root; the home folder is on the real disk.
+    let mount = match std::env::var_os("HOME") {
+        Some(home) if crate::paths::in_flatpak() => home.into(),
+        _ => std::path::PathBuf::from("/"),
+    };
     let mut before = CpuTimes::read();
     let mut update = move |label: &gtk4::Label| {
         let now = CpuTimes::read();
         let cpu = now.zip(before).map(|(now, before)| now.percent_since(&before));
         before = now.or(before);
-        let (Some(cpu), Some(memory)) = (cpu, Memory::read()) else { return };
-        let ram = memory.percent();
+        let (Some(cpu), Some(memory), Some(disk)) = (cpu, Memory::read(), Disk::read(&mount)) else { return };
+        let (ram, full) = (memory.percent(), disk.percent());
         label.set_text(&if vertical {
-            format!("CPU\n{cpu}%\nRAM\n{ram}%")
+            format!("CPU\n{cpu}%\nRAM\n{ram}%\nDISK\n{full}%")
+        } else if compact {
+            format!("CPU {cpu}%  RAM {ram}%\nDISK {full}%")
         } else {
-            format!("CPU {cpu}%\nRAM {ram}%")
+            format!("CPU {cpu}%\nRAM {ram}%\nDISK {full}%")
         });
-        let gib = |kib: u64| kib as f64 / (1024.0 * 1024.0);
+        let gib = |bytes: u64| bytes as f64 / (1u64 << 30) as f64;
         label.set_tooltip_text(Some(&format!(
-            "Memory: {:.1} of {:.1} GiB in use",
-            gib(memory.used_kib),
-            gib(memory.total_kib)
+            "Memory: {:.1} of {:.1} GiB in use\nDisk: {:.0} GiB free",
+            gib(memory.used_kib * 1024),
+            gib(memory.total_kib * 1024),
+            gib(disk.free_bytes)
         )));
     };
     update(&label);
@@ -621,28 +603,4 @@ fn app_button(app: &DesktopApp, size: i32, orientation: gtk4::Orientation) -> gt
     button.set_child(Some(&content));
     button.set_tooltip_text(Some(&app.name));
     button
-}
-
-fn fill_profile(content: &gtk4::Box, profile: &github::Profile) {
-    let title = profile.name.as_deref().unwrap_or(&profile.login);
-    content.append(&gtk4::LinkButton::with_label(&profile.url, title));
-    let heading = |text: &str| {
-        let label = gtk4::Label::new(Some(text));
-        label.add_css_class("heading");
-        label.set_xalign(0.0);
-        label
-    };
-    content.append(&heading("Repositories"));
-    for repo in &profile.repos {
-        let link = gtk4::LinkButton::with_label(&repo.url, &format!("{}  ★{}", repo.name, repo.stars));
-        link.set_tooltip_text(Some(&repo.description).filter(|d| !d.is_empty()).map(String::as_str));
-        link.set_halign(gtk4::Align::Start);
-        content.append(&link);
-    }
-    content.append(&heading("Recent activity"));
-    for line in profile.activity.iter().take(6) {
-        let label = gtk4::Label::new(Some(line));
-        label.set_xalign(0.0);
-        content.append(&label);
-    }
 }

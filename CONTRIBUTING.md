@@ -100,7 +100,9 @@ On COSMIC, after backing up your settings as shown above:
 - [ ] Summer, Winter and Spring each apply, with wallpaper, colors, dock and pet.
 - [ ] The system dock is hidden, and windows do not cover ours.
 - [ ] Dock icons open apps, then focus and minimize them.
-- [ ] The CPU and RAM readings change.
+- [ ] The CPU, RAM and disk readings are right.
+- [ ] Every companion walks or floats, and **No pet** removes it.
+- [ ] Switching low memory mode restarts the dock and back again.
 - [ ] Each dock visibility setting behaves as described in the README, with a
       fullscreen and a maximized window.
 - [ ] The pet leaves and returns, and reacts to hover and the house button.

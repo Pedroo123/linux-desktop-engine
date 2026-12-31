@@ -31,7 +31,7 @@ impl DesktopApp {
         } else {
             Command::new(program)
         };
-        let mut child = command
+        let mut child = crate::tuning::clean(&mut command)
             .args(args)
             .stdin(Stdio::null())
             .spawn()?;
